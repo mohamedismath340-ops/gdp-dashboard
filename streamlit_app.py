@@ -4,18 +4,13 @@ import math
 from pathlib import Path
 from datetime import datetime
 
-# Set the title and favicon that appear in the Browser's tab bar.
 st.set_page_config(
     page_title='GDP dashboard',
     page_icon=':earth_americas:',
 )
 
-# -----------------------------------------------------------------------------
-# Declare some useful functions.
-
 @st.cache_data
 def get_gdp_data():
-    """Grab GDP data from a CSV file."""
     DATA_FILENAME = Path(__file__).parent / 'data/gdp_data.csv'
     raw_gdp_df = pd.read_csv(DATA_FILENAME)
 
@@ -34,20 +29,11 @@ def get_gdp_data():
 
 gdp_df = get_gdp_data()
 
-# -----------------------------------------------------------------------------
-# Draw the actual page
+st.title(':earth_americas: GDP dashboard')
+st.write('Browse GDP data from the [World Bank Open Data](https://data.worldbank.org/) website.')
 
-'''
-# :earth_americas: GDP dashboard
-
-Browse GDP data from the [World Bank Open Data](https://data.worldbank.org/) website.
-'''
-
-''
-''
-
-min_value = gdp_df['Year'].min()
-max_value = gdp_df['Year'].max()
+min_value = int(gdp_df['Year'].min())
+max_value = int(gdp_df['Year'].max())
 
 from_year, to_year = st.slider(
     'Which years are you interested in?',
@@ -59,7 +45,7 @@ from_year, to_year = st.slider(
 countries = gdp_df['Country Code'].unique()
 
 if not len(countries):
-    st.warning("Select at least one country")
+    st.warning('Select at least one country')
 
 selected_countries = st.multiselect(
     'Which countries would you like to view?',
@@ -67,11 +53,6 @@ selected_countries = st.multiselect(
     ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'],
 )
 
-''
-''
-''
-
-# Filter the data
 filtered_gdp_df = gdp_df[
     (gdp_df['Country Code'].isin(selected_countries))
     & (gdp_df['Year'] <= to_year)
@@ -80,8 +61,6 @@ filtered_gdp_df = gdp_df[
 
 st.header('GDP over time', divider='gray')
 
-''
-
 st.line_chart(
     filtered_gdp_df,
     x='Year',
@@ -89,15 +68,10 @@ st.line_chart(
     color='Country Code',
 )
 
-''
-''
-
 first_year = gdp_df[gdp_df['Year'] == from_year]
 last_year = gdp_df[gdp_df['Year'] == to_year]
 
 st.header(f'GDP in {to_year}', divider='gray')
-
-''
 
 cols = st.columns(4)
 
