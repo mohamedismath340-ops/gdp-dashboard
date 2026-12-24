@@ -2,8 +2,8 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime
 
-# Pageconfig
-st.set_page_config(layout="wide", page_title="Medical POS")
+# Page Configuration
+st.set_page_config(layout="wide", page_title="Medical POS System")
 
 # Mock Database
 if 'stock' not in st.session_state:
@@ -16,9 +16,13 @@ if 'stock' not in st.session_state:
 if 'bills' not in st.session_state:
     st.session_state.bills = []
 
-# Sidebar Navigation
-menu = st.sidebar.title("Menu")
-menu = st.sidebar.radio("Go to", ["New Bill", "Purchase Entry", "Inventory", "Schedule H Register", "Settings"])
+# Top Main Menu
+menu = st.radio(
+    "Main Menu",
+    ["New Bill", "Purchase Entry", "Inventory", "Schedule H Register", "Monthly Reminders"],
+    horizontal=True
+)
+st.markdown("---")
 
 # --- NEW BILL ---
 if menu == "New Bill":
@@ -33,11 +37,17 @@ if menu == "New Bill":
 
     # Add items
     st.subheader("Add Items")
-    item = st.selectbox("Select Medicine", st.session_state.stock['Medicine'].tolist())
-    qty = st.number_input("Quantity", min_value=1, value=1)
-    
-    if st.button("Add to Bill"):
-        # Stock deduction logic
+    c1, c2, c3 = st.columns([3, 1, 1])
+    with c1:
+        item = st.selectbox("Select Medicine", st.session_state.stock['Medicine'].tolist())
+    with c2:
+        qty = st.number_input("Quantity", min_value=1, value=1)
+    with c3:
+        st.write("")
+        st.write("")
+        add_btn = st.button("Add to Bill")
+
+    if add_btn:
         idx = st.session_state.stock[st.session_state.stock['Medicine'] == item].index[0]
         if st.session_state.stock.loc[idx, 'Qty'] >= qty:
             st.session_state.stock.loc[idx, 'Qty'] -= qty
@@ -46,15 +56,21 @@ if menu == "New Bill":
                 'Bill No': bill_no, 'Phone': phone, 'Name': name,
                 'Medicine': item, 'Qty': qty, 'Total': qty * price
             })
-            st.success("Added to bill")
+            st.success(f"{item} ({qty}) added to bill")
         else:
             st.error("Insufficient stock")
+
+    # Show current bill items
+    if st.session_state.bills:
+        st.subheader("Current Bill Items")
+        bill_df = pd.DataFrame(st.session_state.bills)
+        st.dataframe(bill_df[bill_df['Bill No'] == bill_no], use_container_width=True)
 
     # Payment
     st.subheader("Complete Bill")
     payment_mode = st.radio("Select Payment Method", ["Cash", "UPI", "Credit"], horizontal=True)
     if st.button("Complete Bill"):
-        st.success(f"Bill #{bill_no} completed via {payment_mode}. WhatsApp reminder queued if applicable.")
+        st.success(f"Bill #{bill_no} completed via {payment_mode}.")
 
 # --- PURCHASE ENTRY (Excel) ---
 elif menu == "Purchase Entry":
@@ -62,6 +78,7 @@ elif menu == "Purchase Entry":
     uploaded_file = st.file_uploader("Upload Purchase Excel", type=['xlsx'])
     if uploaded_file:
         df_new = pd.read_excel(uploaded_file)
+        st.dataframe(df_new)
         if st.button("Update Stock"):
             st.session_state.stock = pd.concat([st.session_state.stock, df_new], ignore_index=True)
             st.success("Stock updated from Excel")
@@ -69,23 +86,28 @@ elif menu == "Purchase Entry":
 # --- INVENTORY ---
 elif menu == "Inventory":
     st.header("Current Stock")
-    st.dataframe(st.session_state.stock)
+    st.dataframe(st.session_state.stock, use_container_width=True)
 
 # --- SCHEDULE H REGISTER ---
 elif menu == "Schedule H Register":
-    st.headers("Schedule H (Rx) Register")
+    st.header("Schedule H (Rx) Register")
     sch_h_stock = st.session_state.stock[st.session_state.stock['Schedule_H'] == True]
-    st.dataframe(sch_h_stock)
+    st.dataframe(sch_h_stock, use_container_width=True)
 
-# --- F1-F12 SHORTCUT PLACEHOLDERS ---
-st.sidebar.markdown("---")
-st.sidebar.subheader("Keyboard Shortcuts")
-cols1, cols2 = st.sidebar.columns(2)
-with cols1:
-    st.button("F1: New Bill")
-    st.button("F2: Pay")
-    st.button("F3: Print")
-with cols2:
-    st.button("F4: Search")
-    st.button("F5: Refresh")
-    
+# --- MONTHLY REMINDERS ---
+elif menu == "Monthly Reminders":
+    st.header("Monthly Tablet WhatsApp Reminders")
+    st.info("Recurring customers (Sugar/BP tablets) list will appear here.")
+
+# --- BOTTOM F1-F12 SHORTCUTS ---
+st.markdown("---")
+st.caption("Keyboard Shortcuts (F1 - F12)")
+f_cols = st.columns(6)
+shortcuts = [
+    "F1: New Bill", "F2: Purchase", "F3: Print", "F4: Search", "F5: Refresh", "F6: Expiry",
+    "F7: Sch H", "F8: Udhar", "F9: Report", "F10: Save", "F11: Backup", "F12: Exit"
+]
+for i, label in enumerate(shortcuts):
+    with f_cols[i % 6]:
+        st.button(label, use_container_width=True)
+        
