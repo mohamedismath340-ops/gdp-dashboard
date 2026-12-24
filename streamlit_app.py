@@ -1,9 +1,30 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime
+import streamlit.components.v1 as components
 
 # Page Configuration
 st.set_page_config(layout="wide", page_title="Medical POS System")
+
+# JavaScript for F1-F12 Keyboard Shortcuts
+shortcut_js = """
+<script>
+document.addEventListener('keydown', function(event) {
+    // Check if the pressed key is F1 to F12
+    if (event.key.startsWith('F') && event.key.length > 1) {
+        event.preventDefault();
+        // Trigger a custom event or manipulate UI
+        const buttons = window.parent.document.querySelectorAll('button');
+        buttons.forEach(btn => {
+            if (btn.innerText.includes(event.key)) {
+                btn.click();
+            }
+        });
+    }
+});
+</script>
+"""
+components.html(shortcut_js, height=0)
 
 # Initialize Session State (Mock Database)
 if 'stock' not in st.session_state:
