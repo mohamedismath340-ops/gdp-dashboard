@@ -1,7 +1,7 @@
-import json
-from datetime import datetime
-import pandas as pd
 import streamlit as st
+import pandas as pd
+from datetime import datetime
+import json
 
 # Page Configuration
 st.set_page_config(layout='wide', page_title='Medical POS System')
@@ -14,7 +14,9 @@ if 'bill_counter' not in st.session_state:
 if 'wanted_list' not in st.session_state:
     st.session_state.wanted_list = []
 if 'customer_map' not in st.session_state:
-    st.session_state.customer_map = {} # Stores Phone -> Name
+    st.session_state.customer_map = {} # Phone -> Name
+if 'doctor_map' not in st.session_state:
+    st.session_state.doctor_map = {} # Phone -> Doctor Name
 
 # Reset flag (Fix for StreamlitWidgetAlreadyInstantiatedError)
 if 'reset_form' not in st.session_state:
@@ -23,13 +25,16 @@ if 'reset_form' not in st.session_state:
 if st.session_state.reset_form:
     st.session_state.cust_phone = ""
     st.session_state.cust_name = ""
+    st.session_state.doc_name = ""
     st.session_state.reset_form = False
 
-# Form fields in session state for easy reset
+# Form fields in session state
 if 'cust_phone' not in st.session_state:
     st.session_state.cust_phone = ""
 if 'cust_name' not in st.session_state:
     st.session_state.cust_name = ""
+if 'doc_name' not in st.session_state:
+    st.session_state.doc_name = ""
 
 if 'stock' not in st.session_state:
     st.session_state.stock = pd.DataFrame({
@@ -68,11 +73,13 @@ if 'purchase_invoices' not in st.session_state:
 if 'confirm_print' not in st.session_state:
     st.session_state.confirm_print = False
 
-def update_name():
-    # Auto-fill name if phone exists in mapping
+def update_customer_info():
+    # Auto-fill name and doctor if phone exists in maps
     phone = st.session_state.cust_phone
     if phone in st.session_state.customer_map:
         st.session_state.cust_name = st.session_state.customer_map[phone]
+    if phone in st.session_state.doctor_map:
+        st.session_state.doc_name = st.session_state.doctor_map[phone]
 
 # Menu options
 menu_options = [
@@ -101,18 +108,21 @@ if menu == 'New Bill':
         phone_input = st.text_input(
             'Customer Phone Number', 
             key='cust_phone', 
-            on_change=update_name
+            on_change=update_customer_info
         )
         name_input = st.text_input('Customer Name', key='cust_name')
+        doc_input = st.text_input('Doctor Name', key='doc_name')
         
     with col2:
         st.info(f'Current Bill Number: **{st.session_state.bill_counter}**')
         bill_no = st.session_state.bill_counter
         date = st.date_input('Date', datetime.now())
 
-    # Auto-save phone to name mapping if name provided
+    # Auto-save phone to name & doctor mapping
     if phone_input and name_input:
         st.session_state.customer_map[phone_input] = name_input
+    if phone_input and doc_input:
+        st.session_state.doctor_map[phone_input] = doc_input
 
     # Customer History Lookup
     if phone_input:
@@ -157,6 +167,7 @@ if menu == 'New Bill':
                 'Bill No': bill_no,
                 'Phone': phone_input,
                 'Name': name_input,
+                'Doctor': doc_input,
                 'Medicine': item,
                 'Batch': batch,
                 'Qty': int(qty),
@@ -419,6 +430,7 @@ elif menu == 'Backup & Data':
         mime='application/json',
     )
 
+
 # --- BOTTOM F1-F12 SHORTCUT BUTTONS ---
 st.markdown('---')
 st.caption('Quick Action Buttons (F1 - F12)')
@@ -469,4 +481,3 @@ with f_cols[4]:
 with f_cols[5]:
     if st.button('F12: Exit', use_container_width=True):
         st.warning('Close browser tab to exit.')
-        
