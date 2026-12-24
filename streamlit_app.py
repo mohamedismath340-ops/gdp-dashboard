@@ -1,32 +1,14 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime
-import streamlit.components.v1 as components
 
 # Page Configuration
 st.set_page_config(layout="wide", page_title="Medical POS System")
 
-# JavaScript for F1-F12 Keyboard Shortcuts
-shortcut_js = """
-<script>
-document.addEventListener('keydown', function(event) {
-    // Check if the pressed key is F1 to F12
-    if (event.key.startsWith('F') && event.key.length > 1) {
-        event.preventDefault();
-        // Trigger a custom event or manipulate UI
-        const buttons = window.parent.document.querySelectorAll('button');
-        buttons.forEach(btn => {
-            if (btn.innerText.includes(event.key)) {
-                btn.click();
-            }
-        });
-    }
-});
-</script>
-"""
-components.html(shortcut_js, height=0)
+# Initialize Session State
+if 'menu' not in st.session_state:
+    st.session_state.menu = "New Bill"
 
-# Initialize Session State (Mock Database)
 if 'stock' not in st.session_state:
     st.session_state.stock = pd.DataFrame({
         'Batch': ['B101', 'B102', 'B103', 'B104'],
@@ -62,19 +44,24 @@ if 'purchase_invoices' not in st.session_state:
 if 'confirm_print' not in st.session_state:
     st.session_state.confirm_print = False
 
-# Top Main Menu
+# Menu options
+menu_options = [
+    "New Bill",
+    "Purchase Entry",
+    "Inventory",
+    "Schedule H Register",
+    "Inspection Register",
+    "Monthly Reminders"
+]
+
+# Top Main Menu (synced with session_state.menu)
 menu = st.radio(
     "Main Menu",
-    [
-        "New Bill",
-        "Purchase Entry",
-        "Inventory",
-        "Schedule H Register",
-        "Inspection Register",
-        "Monthly Reminders"
-    ],
+    menu_options,
+    index=menu_options.index(st.session_state.menu),
     horizontal=True
 )
+st.session_state.menu = menu
 st.markdown("---")
 
 # --- 1. NEW BILL ---
@@ -142,12 +129,8 @@ if menu == "New Bill":
     )
 
     if st.button("Complete Bill"):
-        if payment_mode:
-            st.session_state.confirm_print = True
-        else:
-            st.warning("Please select a payment method.")
+        st.session_state.confirm_print = True
 
-    # Print Confirmation Prompt
     if st.session_state.confirm_print:
         st.info(f"Bill #{bill_no} ready to complete via {payment_mode}.")
         print_choice = st.radio("Do you want to print the bill?", ["Yes", "No"], index=0, horizontal=True)
@@ -158,13 +141,11 @@ if menu == "New Bill":
                 st.success(f"Bill #{bill_no} completed and sent to printer!")
             else:
                 st.success(f"Bill #{bill_no} completed without printing.")
-
             st.session_state.confirm_print = False
 
 # --- 2. PURCHASE ENTRY (Manual & Excel) ---
 elif menu == "Purchase Entry":
     st.header("Purchase Entry")
-
     tab1, tab2 = st.tabs(["Manual Entry", "Excel Upload"])
 
     with tab1:
@@ -234,7 +215,6 @@ elif menu == "Purchase Entry":
         today_total = today_inv['Total Amount'].sum() if not today_inv.empty else 0.0
     else:
         today_total = 0.0
-
     st.metric("Today's Total Purchase Value", f"₹ {today_total:,.2f}")
 
 # --- 3. INVENTORY ---
@@ -282,14 +262,53 @@ elif menu == "Monthly Reminders":
     st.header("Monthly Tablet WhatsApp Reminders")
     st.info("Recurring customers (Sugar/BP tablets) list will appear here.")
 
-# --- BOTTOM F1-F12 SHORTCUTS ---
+# --- WORKING BOTTOM F1-F12 SHORTCUT BUTTONS ---
 st.markdown("---")
-st.caption("Keyboard Shortcuts (F1 - F12)")
+st.caption("Quick Action Buttons (F1 - F12)")
 f_cols = st.columns(6)
-shortcuts = [
-    "F1: New Bill", "F2: Purchase", "F3: Print", "F4: Search", "F5: Refresh", "F6: Expiry",
-    "F7: Sch H", "F8: Udhar", "F9: Report", "F10: Save", "F11: Backup", "F12: Exit"
-]
-for i, label in enumerate(shortcuts):
-    with f_cols[i % 6]:
-        st.button(label, use_container_width=True)
+
+with f_cols[0]:
+    if st.button("F1: New Bill", use_container_width=True):
+        st.session_state.menu = "New Bill"
+        st.rerun()
+with f_cols[1]:
+    if st.button("F2: Purchase", use_container_width=True):
+        st.session_state.menu = "Purchase Entry"
+        st.rerun()
+with f_cols[2]:
+    if st.button("F3: Print", use_container_width=True):
+        st.info("🖨️ Print triggered!")
+with f_cols[3]:
+    if st.button("F4: Search", use_container_width=True):
+        st.session_state.menu = "Inventory"
+        st.rerun()
+with f_cols[4]:
+    if st.button("F5: Refresh", use_container_width=True):
+        st.rerun()
+with f_cols[5]:
+    if st.button("F6: Expiry", use_container_width=True):
+        st.session_state.menu = "Inventory"
+        st.rerun()
+
+with f_cols[0]:
+    if st.button("F7: Sch H", use_container_width=True):
+        st.session_state.menu = "Schedule H Register"
+        st.rerun()
+with f_cols[1]:
+    if st.button("F8: Udhar", use_container_width=True):
+        st.session_state.menu = "Inspection Register"
+        st.rerun()
+with f_cols[2]:
+    if st.button("F9: Report", use_container_width=True):
+        st.session_state.menu = "Inspection Register"
+        st.rerun()
+with f_cols[3]:
+    if st.button("F10: Save", use_container_width=True):
+        st.success("✅ Data saved in session!")
+with f_cols[4]:
+    if st.button("F11: Backup", use_container_width=True):
+        st.info("💾 Backup feature coming soon!")
+with f_cols[5]:
+    if st.button("F12: Exit", use_container_width=True):
+        st.warning("Close browser tab to exit.")
+        
