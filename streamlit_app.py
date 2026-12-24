@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime
 import json
+import io
 
 # Page Configuration
 st.set_page_config(layout="wide", page_title="Medical POS System")
@@ -14,12 +15,12 @@ if 'stock' not in st.session_state:
     st.session_state.stock = pd.DataFrame({
         'Batch': ['B101', 'B102', 'B103', 'B104'],
         'Medicine': ['Paracetamol', 'Amoxicillin', 'Azithromycin', 'Insulin'],
-
         'Qty': [100, 50, 30, 20],
         'Expiry Date': ['2028-05-01', '2026-03-15', '2027-12-01', '2026-10-10'],
-
         'Purchase Price': [5.0, 30.0, 80.0, 200.0],
         'MRP': [10.0, 50.0, 120.0, 300.0],
+        'Sales Price': [10.0, 50.0, 120.0, 300.0],
+        'Type': ['Tablet', 'Capsule', 'Tablet', 'Injection'],
         'Supplier': ['Zenith Pharma', 'Apex Drugs', 'Zenith Pharma', 'BioTech Labs'],
         'Total Amount': [500.0, 1500.0, 2400.0, 4000.0],
         'Schedule_H': ['No', 'Yes', 'Yes', 'Yes']
@@ -164,12 +165,16 @@ elif menu == "Purchase Entry":
                 )
                 expiry = st.date_input("Expiry Date")
                 supplier = st.text_input("Supplier Name")
+                p_type = st.selectbox("Type", ["Tablet", "Capsule", "Syrup", "Injection", "Ointment"])
             with col_b:
                 p_price = st.number_input(
                     "Purchase Price (Per Unit)", min_value=0.0, value=10.0
                 )
                 mrp = st.number_input(
                     "MRP (Per Unit)", min_value=0.0, value=15.0
+                )
+                s_price = st.number_input(
+                    "Sales Price (Per Unit)", min_value=0.0, value=15.0
                 )
                 total_amt = p_qty * p_price
                 st.info(f"Auto-calculated Total Amount: ₹ {total_amt:,.2f}")
@@ -184,6 +189,8 @@ elif menu == "Purchase Entry":
                         'Expiry Date': [str(expiry)],
                         'Purchase Price': [float(p_price)],
                         'MRP': [float(mrp)],
+                        'Sales Price': [float(s_price)],
+                        'Type': [p_type],
                         'Supplier': [supplier],
                         'Total Amount': [float(total_amt)],
                         'Schedule_H': ['No']
@@ -210,17 +217,46 @@ elif menu == "Purchase Entry":
 
     with tab2:
         st.subheader("Excel Purchase Upload")
+        
+        # Sample Excel Generator
+        sample_df = pd.DataFrame({
+            'Medicine': ['Test Med A', 'Test Med B'],
+            'Batch': ['B999', 'B888'],
+            'Expiry Date': ['2029-01-01', '2028-12-31'],
+            'Qty': [50, 100],
+            'Purchase Price': [20.0, 50.0],
+            'MRP': [40.0, 100.0],
+            'Sales Price': [35.0, 90.0],
+            'Type': ['Tablet', 'Capsule']
+        })
+        buffer = io.BytesIO()
+        with pd.ExcelWriter(buffer, engine='xlsxwriter') as writer:
+            sample_df.to_excel(writer, index=False)
+        st.download_button(
+            label="📥 Download Sample Excel Template",
+            data=buffer,
+            file_name="sample_purchase_upload.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+
+        st.markdown("---")
         uploaded_file = st.file_uploader(
             "Upload Purchase Excel", type=['xlsx']
         )
         if uploaded_file is not None:
             df_new = pd.read_excel(uploaded_file)
+            st.write("Preview of Uploaded Data:")
             st.dataframe(df_new, use_container_width=True)
+            
             if st.button("Update Stock from Excel"):
-                st.session_state.stock = pd.concat(
-                    [st.session_state.stock, df_new], ignore_index=True
-                )
-                st.success("Stock updated from Excel!")
+                required_cols = ['Medicine', 'Batch', 'Expiry Date', 'Qty', 'Purchase Price', 'MRP', 'Sales Price', 'Type']
+                if all(col in df_new.columns for col in required_cols):
+                    df_new['Total Amount'] = df_new['Qty'] * df_new['Purchase Price']
+                    df_new['Schedule_H'] = 'No'
+                    st.session_state.stock = pd.concat([st.session_state.stock, df_new], ignore_index=True)
+                    st.success("Stock updated from Excel!")
+                else:
+                    st.error(f"Excel is missing required columns. Ensure columns are: {', '.join(required_cols)}")
 
     st.markdown("---")
     if st.session_state.purchase_invoices:
@@ -295,25 +331,26 @@ elif menu == "Monthly Reminders":
 elif menu == "Expiry Alert":
     st.header("Expiry Tracking & Alerts")
     df_temp = st.session_state.stock.copy()
-    df_temp['Expiry Date'] = pd.to_datetime(df_temp['Expiry Date'])
-    today = pd.to_datetime(datetime.now().date())
+    if not df_temp.empty and 'Expiry Date' in df_temp.columns:
+        df_temp['Expiry Date'] = pd.to_datetime(df_temp['Expiry Date'])
+        today = pd.to_datetime(datetime.now().date())
 
-    expired_mask = df_temp['Expiry Date'] < today
-    soon_mask = (df_temp['Expiry Date'] >= today) & (
-        df_temp['Expiry Date'] <= today + pd.Timedelta(days=90)
-    )
+        expired_mask = df_temp['Expiry Date'] < today
+        soon_mask = (df_temp['Expiry Date'] >= today) & (
+            df_temp['Expiry Date'] <= today + pd.Timedelta(days=90)
+        )
 
-    st.subheader("❗ Expired Medicines")
-    if expired_mask.any():
-        st.dataframe(df_temp[expired_mask], use_container_width=True)
-    else:
-        st.success("No expired medicines found!")
+        st.subheader("❗ Expired Medicines")
+        if expired_mask.any():
+            st.dataframe(df_temp[expired_mask], use_container_width=True)
+        else:
+            st.success("No expired medicines found!")
 
-    st.subheader("⚠️ Expiring Soon (Within 3 Months)")
-    if soon_mask.any():
-        st.dataframe(df_temp[soon_mask], use_container_width=True)
-    else:
-        st.info("No medicines expiring soon.")
+        st.subheader("⚠️ Expiring Soon (Within 3 Months)")
+        if soon_mask.any():
+            st.dataframe(df_temp[soon_mask], use_container_width=True)
+        else:
+            st.info("No medicines expiring soon.")
 
 # --- 8. BACKUP & DATA ---
 elif menu == "Backup & Data":
@@ -381,7 +418,7 @@ with f_cols[2]:
         st.rerun()
 with f_cols[3]:
     if st.button("F10: Save", use_container_width=True):
-        st.success("✅ Data saved in session!")
+        st.session_state.success("✅ Data saved in session!")
 with f_cols[4]:
     if st.button("F11: Backup", use_container_width=True):
         st.session_state.menu = "Backup & Data"
@@ -389,4 +426,3 @@ with f_cols[4]:
 with f_cols[5]:
     if st.button("F12: Exit", use_container_width=True):
         st.warning("Close browser tab to exit.")
-        
