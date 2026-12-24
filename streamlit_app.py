@@ -159,7 +159,9 @@ elif menu == "Purchase Entry":
             with col_b:
                 p_price = st.number_input("Purchase Price (Per Unit)", min_value=0.0, value=10.0)
                 mrp = st.number_input("MRP (Per Unit)", min_value=0.0, value=15.0)
-                total_amt = st.number_input("Total Purchase Amount", min_value=0.0, value=100.0)
+                # Auto-calculated purchase amount
+                total_amt = p_qty * p_price
+                st.info(f"Auto-calculated Total Amount: ₹ {total_amt:,.2f}")
                 sch_h = st.radio("Schedule H Drug?", ["Yes", "No"], horizontal=True)
 
             submit_manual = st.form_submit_button("Add to Stock")
@@ -205,7 +207,16 @@ elif menu == "Purchase Entry":
                 st.success("Stock updated from Excel!")
 
     st.markdown("---")
-    st.metric("Today's Total Purchase Value", f"₹ {st.session_state.stock['Total Amount'].sum():,.2f}")
+    # Dynamically calculating today's purchase total
+    if st.session_state.purchase_invoices:
+        df_inv = pd.DataFrame(st.session_state.purchase_invoices)
+        today_str = str(datetime.now().date())
+        today_inv = df_inv[df_inv['Date'] == today_str]
+        today_total = today_inv['Total Amount'].sum() if not today_inv.empty else 0.0
+    else:
+        today_total = 0.0
+        
+    st.metric("Today's Total Purchase Value", f"₹ {today_total:,.2f}")
 
 # --- 3. INVENTORY ---
 elif menu == "Inventory":
@@ -254,7 +265,7 @@ elif menu == "Monthly Reminders":
 
 # --- BOTTOM F1-F12 SHORTCUTS ---
 st.markdown("---")
-st.caption("Keyboard Shortcuts (F1 - F12)")
+st.caption("Keyboard Shortcuts (F1 - F12)"))
 f_cols = st.columns(6)
 shortcuts = [
     "F1: New Bill", "F2: Purchase", "F3: Print", "F4: Search", "F5: Refresh", "F6: Expiry",
