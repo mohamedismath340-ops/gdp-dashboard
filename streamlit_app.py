@@ -4,435 +4,451 @@ from datetime import datetime
 import json
 
 # Page Configuration
-st.set_page_config(layout="wide", page_title="Medical POS System")
+st.set_page_config(
+    layout="wide", page_title="Medical POS System"
+)
 
 # Initialize Session State
 if 'menu' not in st.session_state:
-    st.session_state.menu = "New Bill"
+  st.session_state.menu = 'New Bill'
 
 if 'stock' not in st.session_state:
-    st.session_state.stock = pd.DataFrame({
-        'Batch': ['B101', 'B102', 'B103', 'B104'],
-        'Medicine': ['Paracetamol', 'Amoxicillin', 'Azithromycin', 'Insulin'],
-        'Qty': [100, 50, 30, 20],
-        'Expiry Date': ['2028-05-01', '2026-03-15', '2027-12-01', '2026-10-10'],
-        'Purchase Price': [5.0, 30.0, 80.0, 200.0],
-        'MRP': [10.0, 50.0, 120.0, 300.0],
-        'Sales Price': [10.0, 50.0, 120.0, 300.0],
-        'Type': ['Tablet', 'Capsule', 'Tablet', 'Injection'],
-        'Supplier': ['Zenith', 'Apex', 'Zenith', 'BioTech'],
-        'Total Amount': [500.0, 1500.0, 2400.0, 4000.0],
-        'Schedule_H': ['No', 'Yes', 'Yes', 'Yes']
-    })
+  st.session_state.stock = pd.DataFrame({
+      'Batch': ['B101', 'B102', 'B103', 'B104'],
+      'Medicine': [
+          'Paracetamol',
+          'Amoxicillin',
+          'Azithromycin',
+          'Insulin',
+      ],
+      'Qty': [100, 50, 30, 20],
+      'Expiry Date': [
+          '2028-05-01',
+          '2026-03-15',
+          '2027-12-01',
+          '2026-10-10',
+      ],
+      'Purchase Price': [5.0, 30.0, 80.0, 200.0],
+      'MRP': [10.0, 50.0, 120.0, 300.0],
+      'Sales Price': [10.0, 50.0, 120.0, 300.0],
+      'Type': ['Tablet', 'Capsule', 'Tablet', 'Injection'],
+      'Supplier': ['Zenith', 'Apex', 'Zenith', 'BioTech'],
+      'Total Amount': [500.0, 1500.0, 2400.0, 4000.0],
+      'Schedule_H': ['No', 'Yes', 'Yes', 'Yes'],
+  })
 
 if 'bills' not in st.session_state:
-    st.session_state.bills = []
+  st.session_state.bills = []
 
 if 'purchase_invoices' not in st.session_state:
-    st.session_state.purchase_invoices = [{
-        'Date': str(datetime.now().date()),
-        'Type': 'Purchase',
-        'Doc No': 'P001',
-        'Name': 'Zenith Pharma',
-        'Medicine': 'Paracetamol',
-        'Batch': 'B101',
-        'Qty': 100,
-        'Price': 5.0,
-        'Total Amount': 500.0,
-        'Schedule_H': 'No'
-    }]
+  st.session_state.purchase_invoices = [
+      {
+          'Date': str(datetime.now().date()),
+          'Type': 'Purchase',
+          'Doc No': 'P001',
+          'Name': 'Zenith Pharma',
+          'Medicine': 'Paracetamol',
+          'Batch': 'B101',
+          'Qty': 100,
+          'Price': 5.0,
+          'Total Amount': 500.0,
+          'Schedule_H': 'No',
+      }
+  ]
 
 if 'confirm_print' not in st.session_state:
-    st.session_state.confirm_print = False
+  st.session_state.confirm_print = False
 
 # Menu options
 menu_options = [
-    "New Bill",
-    "Purchase Entry",
-    "Inventory",
-    "Schedule H Register",
-    "Inspection Register",
-    "Monthly Reminders",
-    "Expiry Alert",
-    "Backup & Data"
+    'New Bill',
+    'Purchase Entry',
+    'Inventory',
+    'Schedule H Register',
+    'Inspection Register',
+    'Monthly Reminders',
+    'Expiry Alert',
+    'Backup & Data',
 ]
 
 menu = st.radio(
-    "Main Menu",
+    'Main Menu',
     menu_options,
     index=menu_options.index(st.session_state.menu),
-    horizontal=True
+    horizontal=True,
 )
 st.session_state.menu = menu
-st.markdown("---")
+st.markdown('---')
 
 # --- 1. NEW BILL ---
-if menu == "New Bill":
-    st.header("Billing System")
-    col1, col2 = st.columns(2)
-    with col1:
-        phone = st.text_input("Phone Number")
-        name = st.text_input("Customer Name")
-    with col2:
-        b_nos = [
-            b['Bill No'] for b in st.session_state.bills
-            if isinstance(b['Bill No'], int)
-        ]
-        default_bill_no = max(b_nos) + 1 if b_nos else 1
-        bill_no = st.number_input(
-            "Bill Number",
-            min_value=1,
-            value=default_bill_no,
-            step=1
-        )
-        date = st.date_input("Date", datetime.now())
+if menu == 'New Bill':
+  st.header('Billing System')
+  col1, col2 = st.columns(2)
+  with col1:
+    phone = st.text_input('Phone Number')
+    name = st.text_input('Customer Name')
+  with col2:
+    b_nos = [
+        b['Bill No']
+        for b in st.session_state.bills
+        if isinstance(b['Bill No'], int)
+    ]
+    default_bill_no = max(b_nos) + 1 if b_nos else 1
+    bill_no = st.number_input(
+        'Bill Number', min_value=1, value=default_bill_no, step=1
+    )
+    date = st.date_input('Date', datetime.now())
 
-    st.subheader("Add Items")
-    c1, c2, c3 = st.columns([3, 1, 1])
-    with c1:
-        med_list = st.session_state.stock['Medicine'].tolist()
-        item = st.selectbox("Select Medicine", med_list)
-    with c2:
-        qty = st.number_input("Quantity", min_value=1, value=1, step=1)
-    with c3:
-        st.write("")
-        st.write("")
-        add_btn = st.button("Add to Bill")
+  st.subheader('Add Items')
+  c1, c2, c3 = st.columns([3, 1, 1])
+  with c1:
+    med_list = st.session_state.stock['Medicine'].tolist()
+    item = st.selectbox('Select Medicine', med_list)
+  with c2:
+    qty = st.number_input('Quantity', min_value=1, value=1, step=1)
+  with c3:
+    st.write('')
+    st.write('')
+    add_btn = st.button('Add to Bill')
 
-    if add_btn:
-        stock_df = st.session_state.stock
-        idx = stock_df[stock_df['Medicine'] == item].index[0]
-        if stock_df.loc[idx, 'Qty'] >= qty:
-            st.session_state.stock.loc[idx, 'Qty'] -= qty
-            price = float(stock_df.loc[idx, 'MRP'])
-            batch = str(stock_df.loc[idx, 'Batch'])
+  if add_btn:
+    stock_df = st.session_state.stock
+    idx = stock_df[stock_df['Medicine'] == item].index[0]
+    if stock_df.loc[idx, 'Qty'] >= qty:
+      st.session_state.stock.loc[idx, 'Qty'] -= qty
+      price = float(stock_df.loc[idx, 'MRP'])
+      batch = str(stock_df.loc[idx, 'Batch'])
 
-            st.session_state.bills.append({
-                'Date': str(date),
-                'Bill No': int(bill_no),
-                'Phone': phone,
-                'Name': name,
-                'Medicine': item,
-                'Batch': batch,
-                'Qty': int(qty),
-                'Unit Price': price,
-                'Total': qty * price
-            })
-            st.success(f"{item} ({qty}) added to bill!")
-        else:
-            st.error("Insufficient stock!")
+      st.session_state.bills.append({
+          'Date': str(date),
+          'Bill No': int(bill_no),
+          'Phone': phone,
+          'Name': name,
+          'Medicine': item,
+          'Batch': batch,
+          'Qty': int(qty),
+          'Unit Price': price,
+          'Total': qty * price,
+      })
+      st.success(f'{item} ({qty}) added to bill!')
+    else:
+      st.error('Insufficient stock!')
 
-    if st.session_state.bills:
-        bill_df = pd.DataFrame(st.session_state.bills)
-        current_bill = bill_df[bill_df['Bill No'] == int(bill_no)]
-        if not current_bill.empty:
-            st.subheader("Current Bill Items")
-            st.dataframe(current_bill, use_container_width=True)
-            total_amt = current_bill['Total'].sum()
-            st.metric("Total Bill Amount", f"₹ {total_amt:,.2f}")
+  if st.session_state.bills:
+    bill_df = pd.DataFrame(st.session_state.bills)
+    current_bill = bill_df[bill_df['Bill No'] == int(bill_no)]
+    if not current_bill.empty:
+      st.subheader('Current Bill Items')
+      st.dataframe(current_bill, use_container_width=True)
+      total_amt = current_bill['Total'].sum()
+      st.metric('Total Bill Amount', f'₹ {total_amt:,.2f}')
 
-    st.subheader("Complete Bill")
-    payment_mode = st.radio(
-        "Select Payment Method",
-        ["Cash", "UPI", "Credit"],
-        horizontal=True
+  st.subheader('Complete Bill')
+  payment_mode = st.radio(
+      'Select Payment Method', ['Cash', 'UPI', 'Credit'], horizontal=True
+  )
+
+  if st.button('Complete Bill'):
+    st.session_state.confirm_print = True
+
+  if st.session_state.confirm_print:
+    st.info(f'Bill #{bill_no} ready to complete via {payment_mode}.')
+    print_choice = st.radio(
+        'Do you want to print the bill?',
+        ['Yes', 'No'],
+        index=0,
+        horizontal=True,
     )
 
-    if st.button("Complete Bill"):
-        st.session_state.confirm_print = True
-
-    if st.session_state.confirm_print:
-        st.info(f"Bill #{bill_no} ready to complete via {payment_mode}.")
-        print_choice = st.radio(
-            "Do you want to print the bill?",
-            ["Yes", "No"],
-            index=0,
-            horizontal=True
-        )
-
-        if st.button("Proceed"):
-            if print_choice == "Yes":
-                st.write("🖨️ Printing Bill...")
-                st.success(f"Bill #{bill_no} completed & sent to printer!")
-            else:
-                st.success(f"Bill #{bill_no} completed without printing.")
-            st.session_state.confirm_print = False
+    if st.button('Proceed'):
+      if print_choice == 'Yes':
+        st.write('🖨️ Printing Bill...')
+        st.success(f'Bill #{bill_no} completed & sent to printer!')
+      else:
+        st.success(f'Bill #{bill_no} completed without printing.')
+      st.session_state.confirm_print = False
 
 # --- 2. PURCHASE ENTRY ---
-elif menu == "Purchase Entry":
-    st.header("Purchase Entry")
-    tab1, tab2 = st.tabs(["Manual Entry", "CSV / Excel Upload"])
+elif menu == 'Purchase Entry':
+  st.header('Purchase Entry')
+  tab1, tab2 = st.tabs(['Manual Entry', 'CSV / Excel Upload'])
 
-    with tab1:
-        st.subheader("Manual Purchase Form")
-        with st.form("manual_purchase_form", clear_on_submit=True):
-            col_a, col_b = st.columns(2)
-            with col_a:
-                batch = st.text_input("Batch Number")
-                medicine = st.text_input("Medicine Name")
-                p_qty = st.number_input("Quantity", min_value=1, value=10)
-                expiry = st.date_input("Expiry Date")
-                supplier = st.text_input("Supplier Name")
-                types = ["Tablet", "Capsule", "Syrup", "Injection", "Ointment"]
-                p_type = st.selectbox("Type", types)
-            with col_b:
-                p_price = st.number_input(
-                    "Purchase Price (Per Unit)",
-                    min_value=0.0,
-                    value=10.0
-                )
-                mrp = st.number_input("MRP (Per Unit)", min_value=0.0, value=15.0)
-                s_price = st.number_input(
-                    "Sales Price (Per Unit)",
-                    min_value=0.0,
-                    value=15.0
-                )
-                total_amt = p_qty * p_price
-                st.info(f"Total Amount: ₹ {total_amt:,.2f}")
-
-            submit_manual = st.form_submit_button("Add to Stock")
-            if submit_manual:
-                if medicine.strip():
-                    new_row = pd.DataFrame({
-                        'Batch': [batch],
-                        'Medicine': [medicine],
-                        'Qty': [int(p_qty)],
-                        'Expiry Date': [str(expiry)],
-                        'Purchase Price': [float(p_price)],
-                        'MRP': [float(mrp)],
-                        'Sales Price': [float(s_price)],
-                        'Type': [p_type],
-                        'Supplier': [supplier],
-                        'Total Amount': [float(total_amt)],
-                        'Schedule_H': ['No']
-                    })
-                    st.session_state.stock = pd.concat(
-                        [st.session_state.stock, new_row],
-                        ignore_index=True
-                    )
-                    doc_no = f"P{len(st.session_state.purchase_invoices)+1:03d}"
-                    st.session_state.purchase_invoices.append({
-                        'Date': str(datetime.now().date()),
-                        'Type': 'Purchase',
-                        'Doc No': doc_no,
-                        'Name': supplier,
-                        'Medicine': medicine,
-                        'Batch': batch,
-                        'Qty': int(p_qty),
-                        'Price': float(p_price),
-                        'Total Amount': float(total_amt),
-                        'Schedule_H': 'No'
-                    })
-                    st.success(f"{medicine} added to inventory!")
-                else:
-                    st.warning("Please enter Medicine Name.")
-
-    with tab2:
-        st.subheader("Bulk Purchase Upload")
-        sample_df = pd.DataFrame({
-            'Medicine': ['Test Med A', 'Test Med B'],
-            'Batch': ['B999', 'B888'],
-            'Expiry Date': ['2029-01-01', '2028-12-31'],
-            'Qty': [50, 100],
-            'Purchase Price': [20.0, 50.0],
-            'MRP': [40.0, 100.0],
-            'Sales Price': [35.0, 90.0],
-            'Type': ['Tablet', 'Capsule']
-        })
-        csv_data = sample_df.to_csv(index=False).encode('utf-8')
-        st.download_button(
-            label="📥 Download Sample Template (CSV)",
-            data=csv_data,
-            file_name="sample_purchase_upload.csv",
-            mime="text/csv"
+  with tab1:
+    st.subheader('Manual Purchase Form')
+    with st.form('manual_purchase_form', clear_on_submit=True):
+      col_a, col_b = st.columns(2)
+      with col_a:
+        batch = st.text_input('Batch Number')
+        medicine = st.text_input('Medicine Name')
+        p_qty = st.number_input('Quantity', min_value=1, value=10)
+        expiry = st.date_input('Expiry Date')
+        supplier = st.text_input('Supplier Name')
+        types = ['Tablet', 'Capsule', 'Syrup', 'Injection', 'Ointment']
+        p_type = st.selectbox('Type', types)
+      with col_b:
+        p_price = st.number_input(
+            'Purchase Price (Per Unit)', min_value=0.0, value=10.0
         )
-
-        st.markdown("---")
-        uploaded_file = st.file_uploader(
-            "Upload Purchase CSV or Excel",
-            type=['csv', 'xlsx']
+        mrp = st.number_input('MRP (Per Unit)', min_value=0.0, value=15.0)
+        s_price = st.number_input(
+            'Sales Price (Per Unit)', min_value=0.0, value=15.0
         )
-        if uploaded_file is not None:
-            if uploaded_file.name.endswith('.csv'):
-                df_new = pd.read_csv(uploaded_file)
-            else:
-                df_new = pd.read_excel(uploaded_file)
-            st.write("Preview of Uploaded Data:")
-            st.dataframe(df_new, use_container_width=True)
+        total_amt = p_qty * p_price
+        st.info(f'Total Amount: ₹ {total_amt:,.2f}')
 
-            if st.button("Update Stock from File"):
-                req_cols = [
-                    'Medicine', 'Batch', 'Expiry Date', 'Qty',
-                    'Purchase Price', 'MRP', 'Sales Price', 'Type'
-                ]
-                if all(col in df_new.columns for col in req_cols):
-                    df_new['Total Amount'] = (
-                        df_new['Qty'] * df_new['Purchase Price']
-                    )
-                    df_new['Schedule_H'] = 'No'
-                    st.session_state.stock = pd.concat(
-                        [st.session_state.stock, df_new],
-                        ignore_index=True
-                    )
-                    st.success("Stock updated successfully!")
-                else:
-                    cols_str = ', '.join(req_cols)
-                    st.error(f"Missing columns. Required: {cols_str}")
+      submit_manual = st.form_submit_button('Add to Stock')
+      if submit_manual:
+        if medicine.strip():
+          new_row = pd.DataFrame({
+              'Batch': [batch],
+              'Medicine': [medicine],
+              'Qty': [int(p_qty)],
+              'Expiry Date': [str(expiry)],
+              'Purchase Price': [float(p_price)],
+              'MRP': [float(mrp)],
+              'Sales Price': [float(s_price)],
+              'Type': [p_type],
+              'Supplier': [supplier],
+              'Total Amount': [float(total_amt)],
+              'Schedule_H': ['No'],
+          })
+          st.session_state.stock = pd.concat(
+              [st.session_state.stock, new_row], ignore_index=True
+          )
+          doc_no = f'P{len(st.session_state.purchase_invoices)+1:03d}'
+          st.session_state.purchase_invoices.append({
+              'Date': str(datetime.now().date()),
+              'Type': 'Purchase',
+              'Doc No': doc_no,
+              'Name': supplier,
+              'Medicine': medicine,
+              'Batch': batch,
+              'Qty': int(p_qty),
+              'Price': float(p_price),
+              'Total Amount': float(total_amt),
+              'Schedule_H': 'No',
+          })
+          st.success(f'{medicine} added to inventory!')
+        else:
+          st.warning('Please enter Medicine Name.')
 
-    st.markdown("---")
-    if st.session_state.purchase_invoices:
-        df_inv = pd.DataFrame(st.session_state.purchase_invoices)
-        today_str = str(datetime.now().date())
-        today_inv = df_inv[df_inv['Date'] == today_str]
-        t_val = today_inv['Total Amount'].sum() if not today_inv.empty else 0.0
-    else:
-        t_val = 0.0
-    st.metric("Today's Total Purchase Value", f"₹ {t_val:,.2f}")
+  with tab2:
+    st.subheader('Bulk Purchase Upload')
+    sample_df = pd.DataFrame({
+        'Medicine': ['Test Med A', 'Test Med B'],
+        'Batch': ['B999', 'B888'],
+        'Expiry Date': ['2029-01-01', '2028-12-31'],
+        'Qty': [50, 100],
+        'Purchase Price': [20.0, 50.0],
+        'MRP': [40.0, 100.0],
+        'Sales Price': [35.0, 90.0],
+        'Type': ['Tablet', 'Capsule'],
+    })
+    csv_data = sample_df.to_csv(index=False).encode('utf-8')
+    st.download_button(
+        label='📥 Download Sample Template (CSV)',
+        data=csv_data,
+        file_name='sample_purchase_upload.csv',
+        mime='text/csv',
+    )
+
+    st.markdown('---')
+    uploaded_file = st.file_uploader(
+        'Upload Purchase CSV or Excel', type=['csv', 'xlsx']
+    )
+    if uploaded_file is not None:
+      if uploaded_file.name.endswith('.csv'):
+        df_new = pd.read_csv(uploaded_file)
+      else:
+        df_new = pd.read_excel(uploaded_file)
+      st.write('Preview of Uploaded Data:')
+      st.dataframe(df_new, use_container_width=True)
+
+      if st.button('Update Stock from File'):
+        req_cols = [
+            'Medicine',
+            'Batch',
+            'Expiry Date',
+            'Qty',
+            'Purchase Price',
+            'MRP',
+            'Sales Price',
+            'Type',
+        ]
+        if all(col in df_new.columns for col in req_cols):
+          df_new['Total Amount'] = df_new['Qty'] * df_new['Purchase Price']
+          df_new['Schedule_H'] = 'No'
+          st.session_state.stock = pd.concat(
+              [st.session_state.stock, df_new], ignore_index=True
+          )
+          st.success('Stock updated successfully!')
+        else:
+          cols_str = ', '.join(req_cols)
+          st.error(f'Missing columns. Required: {cols_str}')
+
+  st.markdown('---')
+  if st.session_state.purchase_invoices:
+    df_inv = pd.DataFrame(st.session_state.purchase_invoices)
+    today_str = str(datetime.now().date())
+    today_inv = df_inv[df_inv['Date'] == today_str]
+    t_val = today_inv['Total Amount'].sum() if not today_inv.empty else 0.0
+  else:
+    t_val = 0.0
+  st.metric("Today's Total Purchase Value", f'₹ {t_val:,.2f}')
 
 # --- 3. INVENTORY ---
-elif menu == "Inventory":
-    st.header("Current Stock Inventory")
-    st.dataframe(st.session_state.stock, use_container_width=True)
+elif menu == 'Inventory':
+  st.header('Current Stock Inventory')
+  st.dataframe(st.session_state.stock, use_container_width=True)
 
 # --- 4. SCHEDULE H REGISTER ---
-elif menu == "Schedule H Register":
-    st.header("Schedule H (Rx) Register")
-    df_s = st.session_state.stock
-    sch_h_stock = df_s[df_s['Schedule_H'] == 'Yes']
-    st.dataframe(sch_h_stock, use_container_width=True)
+elif menu == 'Schedule H Register':
+  st.header('Schedule H (Rx) Register')
+  df_s = st.session_state.stock
+  sch_h_stock = df_s[df_s['Schedule_H'] == 'Yes']
+  st.dataframe(sch_h_stock, use_container_width=True)
 
 # --- 5. INSPECTION REGISTER ---
-elif menu == "Inspection Register":
-    st.header("Inspection Register (Sales & Purchases)")
-    filter_date = st.date_input("Select Date", datetime.now())
+elif menu == 'Inspection Register':
+  st.header('Inspection Register (Sales & Purchases)')
+  filter_date = st.date_input('Select Date', datetime.now())
 
-    st.subheader("📋 Sales Records")
-    if st.session_state.bills:
-        df_sales = pd.DataFrame(st.session_state.bills)
-        df_s_filt = df_sales[df_sales['Date'] == str(filter_date)]
-        if not df_s_filt.empty:
-            st.dataframe(df_s_filt, use_container_width=True)
-            s_sum = df_s_filt['Total'].sum()
-            st.metric("Total Sales (Selected Date)", f"₹ {s_sum:,.2f}")
-        else:
-            st.info("No sales for this date.")
+  st.subheader('📋 Sales Records')
+  if st.session_state.bills:
+    df_sales = pd.DataFrame(st.session_state.bills)
+    df_s_filt = df_sales[df_sales['Date'] == str(filter_date)]
+    if not df_s_filt.empty:
+      st.dataframe(df_s_filt, use_container_width=True)
+      s_sum = df_s_filt['Total'].sum()
+      st.metric('Total Sales (Selected Date)', f'₹ {s_sum:,.2f}')
     else:
-        st.info("No sales recorded yet.")
+      st.info('No sales for this date.')
+  else:
+    st.info('No sales recorded yet.')
 
-    st.subheader("📦 Purchase Records")
-    if st.session_state.purchase_invoices:
-        df_pur = pd.DataFrame(st.session_state.purchase_invoices)
-        df_p_filt = df_pur[df_pur['Date'] == str(filter_date)]
-        if not df_p_filt.empty:
-            st.dataframe(df_p_filt, use_container_width=True)
-            p_sum = df_p_filt['Total Amount'].sum()
-            st.metric("Total Purchases (Selected Date)", f"₹ {p_sum:,.2f}")
-        else:
-            st.info("No purchases for this date.")
+  st.subheader('📦 Purchase Records')
+  if st.session_state.purchase_invoices:
+    df_pur = pd.DataFrame(st.session_state.purchase_invoices)
+    df_p_filt = df_pur[df_pur['Date'] == str(filter_date)]
+    if not df_p_filt.empty:
+      st.dataframe(df_p_filt, use_container_width=True)
+      p_sum = df_p_filt['Total Amount'].sum()
+      st.metric('Total Purchases (Selected Date)', f'₹ {p_sum:,.2f}')
     else:
-        st.info("No purchases recorded yet.")
+      st.info('No purchases for this date.')
+  else:
+    st.info('No purchases recorded recorded yet!')
+  else:
+    st.info('No purchases recorded yet.')
 
 # --- 6. MONTHLY REMINDERS ---
-elif menu == "Monthly Reminders":
-    st.header("Monthly Tablet WhatsApp Reminders")
-    st.info("Recurring customers (Sugar/BP tablets) list will appear here.")
+elif menu == 'Monthly Reminders':
+  st.header('Monthly Tablet WhatsApp Reminders')
+  st.info('Recurring customers (Sugar/BP tablets) list will appear here.')
 
 # --- 7. EXPIRY ALERT ---
-elif menu == "Expiry Alert":
-    st.header("Expiry Tracking & Alerts")
-    df_temp = st.session_state.stock.copy()
-    if not df_temp.empty and 'Expiry Date' in df_temp.columns:
-        df_temp['Expiry Date'] = pd.to_datetime(df_temp['Expiry Date'])
-        today = pd.to_datetime(datetime.now().date())
-        limit_date = today + pd.Timedelta(days=90)
+elif menu == 'Expiry Alert':
+  st.header('Expiry Tracking & Alerts')
+  df_temp = st.session_state.stock.copy()
+  if not df_temp.empty and 'Expiry Date' in df_temp.columns:
+    df_temp['Expiry Date'] = pd.to_datetime(df_temp['Expiry Date'])
+    today = pd.to_datetime(datetime.now().date())
+    limit_date = today + pd.Timedelta(days=90)
 
-        expired_mask = df_temp['Expiry Date'] < today
-        soon_mask = (
-            (df_temp['Expiry Date'] >= today)
-            & (df_temp['Expiry Date'] <= limit_date)
-        )
+    # Calculate remaining months
+    df_temp['Months Remaining'] = (
+        (df_temp['Expiry Date'].dt.year - today.year) * 12
+        + df_temp['Expiry Date'].dt.month
+        - today.month
+    )
 
-        st.subheader("❗ Expired Medicines")
-        if expired_mask.any():
-            st.dataframe(df_temp[expired_mask], use_container_width=True)
-        else:
-            st.success("No expired medicines found!")
+    expired_mask = df_temp['Expiry Date'] < today
+    soon_mask = (df_temp['Expiry Date'] >= today) & (
+        df_temp['Expiry Date'] <= limit_date
+    )
 
-        st.subheader("⚠️ Expiring Soon (Within 3 Months)")
-        if soon_mask.any():
-            st.dataframe(df_temp[soon_mask], use_container_width=True)
-        else:
-            st.info("No medicines expiring soon.")
+    st.subheader('❗ Expired Medicines')
+    if expired_mask.any():
+      st.dataframe(df_temp[expired_mask], use_container_width=True)
+    else:
+      st.success('No expired medicines found!')
+
+    st.subheader('⚠️ Expiring Soon (Within 3 Months)')
+    if soon_mask.any():
+      st.dataframe(df_temp[soon_mask], use_container_width=True)
+    else:
+      st.info('No medicines expiring soon.')
 
 # --- 8. BACKUP & DATA ---
-elif menu == "Backup & Data":
-    st.header("Backup & Restore Data")
-    st.info("Download your current data as JSON backups.")
+elif menu == 'Backup & Data':
+  st.header('Backup & Restore Data')
+  st.info('Download your current data as JSON backups.')
 
-    stock_json = st.session_state.stock.to_json(orient="records")
-    st.download_button(
-        label="📥 Download Stock Backup (JSON)",
-        data=stock_json,
-        file_name=f"stock_backup_{datetime.now().date()}.json",
-        mime="application/json"
-    )
+  stock_json = st.session_state.stock.to_json(orient='records')
+  st.download_button(
+      label='📥 Download Stock Backup (JSON)',
+      data=stock_json,
+      file_name=f'stock_backup_{datetime.now().date()}.json',
+      mime='application/json',
+  )
 
-    bills_json = json.dumps(st.session_state.bills, indent=2)
-    st.download_button(
-        label="📥 Download Sales Backup (JSON)",
-        data=bills_json,
-        file_name=f"bills_backup_{datetime.now().date()}.json",
-        mime="application/json"
-    )
+  bills_json = json.dumps(st.session_state.bills, indent=2)
+  st.download_button(
+      label='📥 Download Sales Backup (JSON)',
+      data=bills_json,
+      file_name=f'bills_backup_{datetime.now().date()}.json',
+      mime='application/json',
+  )
+
 
 # --- BOTTOM F1-F12 SHORTCUT BUTTONS ---
-st.markdown("---")
-st.caption("Quick Action Buttons (F1 - F12)")
+st.markdown('---')
+st.caption('Quick Action Buttons (F1 - F12)')
 f_cols = st.columns(6)
 
 with f_cols[0]:
-    if st.button("F1: New Bill", use_container_width=True):
-        st.session_state.menu = "New Bill"
-        st.rerun()
+  if st.button('F1: New Bill', use_container_width=True):
+    st.session_state.menu = 'New Bill'
+    st.rerun()
 with f_cols[1]:
-    if st.button("F2: Purchase", use_container_width=True):
-        st.session_state.menu = "Purchase Entry"
-        st.rerun()
+  if st.button('F2: Purchase', use_container_width=True):
+    st.session_state.menu = 'Purchase Entry'
+    st.rerun()
 with f_cols[2]:
-    if st.button("F3: Print", use_container_width=True):
-        st.info("🖨️ Print triggered!")
+  if st.button('F3: Print', use_container_width=True):
+    st.info('🖨️ Print triggered!')
 with f_cols[3]:
-    if st.button("F4: Search", use_container_width=True):
-        st.session_state.menu = "Inventory"
-        st.rerun()
+  if st.button('F4: Search', use_container_width=True):
+    st.session_state.menu = 'Inventory'
+    st.rerun()
 with f_cols[4]:
-    if st.button("F5: Refresh", use_container_width=True):
-        st.rerun()
+  if st.button('F5: Refresh', use_container_width=True):
+    st.rerun()
 with f_cols[5]:
-    if st.button("F6: Expiry", use_container_width=True):
-        st.session_state.menu = "Expiry Alert"
-        st.rerun()
+  if st.button('F6: Expiry', use_container_width=True):
+    st.session_state.menu = 'Expiry Alert'
+    st.rerun()
 
 with f_cols[0]:
-    if st.button("F7: Sch H", use_container_width=True):
-        st.session_state.menu = "Schedule H Register"
-        st.rerun()
+  if st.button('F7: Sch H', use_container_width=True):
+    st.session_state.menu = 'Schedule H Register'
+    st.rerun()
 with f_cols[1]:
-    if st.button("F8: Udhar", use_container_width=True):
-        st.session_state.menu = "Inspection Register"
-        st.rerun()
+  if st.button('F8: Udhar', use_container_width=True):
+    st.session_state.menu = 'Inspection Register'
+    st.rerun()
 with f_cols[2]:
-    if st.button("F9: Report", use_container_width=True):
-        st.session_state.menu = "Inspection Register"
-        st.rerun()
+  if st.button('F9: Report', use_container_width=True):
+    st.session_state.menu = 'Inspection Register'
+    st.rerun()
 with f_cols[3]:
-    if st.button("F10: Save", use_container_width=True):
-        st.success("✅ Data saved in session!")
+  if st.button('F10: Save', use_container_width=True):
+    st.session_state.success('✅ Data saved in session!')
 with f_cols[4]:
-    if st.button("F11: Backup", use_container_width=True):
-        st.session_state.menu = "Backup & Data"
-        st.rerun()
+  if st.button('F11: Backup', use_container_width=True):
+    st.session_state.menu = 'Backup & Data'
+    st.rerun()
 with f_cols[5]:
-    if st.button("F12: Exit", use_container_width=True):
-        st.warning("Close browser tab to exit.")
-        
+  if st.button('F12: Exit', use_container_width=True):
+    st.warning('Close browser tab to exit.')
+    
