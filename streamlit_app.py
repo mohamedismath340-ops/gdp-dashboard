@@ -16,6 +16,15 @@ if 'wanted_list' not in st.session_state:
 if 'customer_map' not in st.session_state:
     st.session_state.customer_map = {} # Stores Phone -> Name
 
+# Reset flag (Fix for StreamlitWidgetAlreadyInstantiatedError)
+if 'reset_form' not in st.session_state:
+    st.session_state.reset_form = False
+
+if st.session_state.reset_form:
+    st.session_state.cust_phone = ""
+    st.session_state.cust_name = ""
+    st.session_state.reset_form = False
+
 # Form fields in session state for easy reset
 if 'cust_phone' not in st.session_state:
     st.session_state.cust_phone = ""
@@ -194,11 +203,10 @@ if menu == 'New Bill':
             else:
                 st.success(f'Bill #{bill_no} completed without printing.')
 
-            # Reset logic for next bill
+            # Safe reset using flag before rerun
             st.session_state.bill_counter += 1
-            st.session_state.cust_phone = ""
-            st.session_state.cust_name = ""
             st.session_state.confirm_print = False
+            st.session_state.reset_form = True
             st.rerun()
 
 # --- 2. PURCHASE ENTRY ---
@@ -410,7 +418,6 @@ elif menu == 'Backup & Data':
         file_name=f'bills_backup_{datetime.now().date()}.json',
         mime='application/json',
     )
-
 
 # --- BOTTOM F1-F12 SHORTCUT BUTTONS ---
 st.markdown('---')
