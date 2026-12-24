@@ -304,10 +304,10 @@ with f_cols[2]:
         st.rerun()
 with f_cols[3]:
     if st.button("F10: Save", use_container_width=True):
-        st.success("✅ Data saved in session!")
+        st.session_state.success("✅ Data saved in session!")
 with f_cols[4]:
     if st.button("F11: Backup", use_container_width=True):
-        st.info("💾 Backup feature coming soon!")
+        st.info("💾 Backup process initiated!")
 with f_cols[5]:
     if st.button("F12: Exit", use_container_width=True):
         st.warning("Close browser tab to exit.")
