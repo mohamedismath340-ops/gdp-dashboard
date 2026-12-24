@@ -8,7 +8,9 @@ st.set_page_config(layout="wide", page_title="Medical POS System")
 
 # Initialize Session State
 if 'menu' not in st.session_state:
-    st.session_state.menu = 'New Bill'
+    st.session_state.menu = "New Bill"
+if 'bill_counter' not in st.session_state:
+    st.session_state.bill_counter = 1
 
 if 'stock' not in st.session_state:
     st.session_state.stock = pd.DataFrame({
@@ -49,55 +51,54 @@ if 'confirm_print' not in st.session_state:
 
 # Menu options
 menu_options = [
-    'New Bill',
-    'Purchase Entry',
-    'Inventory',
-    'Schedule H Register',
-    'Inspection Register',
-    'Monthly Reminders',
-    'Expiry Alert',
-    'Backup & Data',
+    "New Bill", "Purchase Entry", "Inventory",
+    "Schedule H Register", "Inspection Register",
+    "Monthly Reminders", "Expiry Alert", "Backup & Data"
 ]
 
 menu = st.radio(
-    'Main Menu',
-    menu_options,
+    "Main Menu", menu_options,
     index=menu_options.index(st.session_state.menu),
     horizontal=True,
 )
 st.session_state.menu = menu
-st.markdown('---')
+st.markdown("---")
 
 # --- 1. NEW BILL ---
-if menu == 'New Bill':
-    st.header('Billing System')
+if menu == "New Bill":
+    st.header("Billing System")
     col1, col2 = st.columns(2)
     with col1:
-        phone = st.text_input('Phone Number')
-        name = st.text_input('Customer Name')
+        phone = st.text_input("Customer Phone Number")
+        name = st.text_input("Customer Name")
     with col2:
-        b_nos = [
-            b['Bill No']
-            for b in st.session_state.bills
-            if isinstance(b['Bill No'], int)
-        ]
-        default_bill_no = max(b_nos) + 1 if b_nos else 1
-        bill_no = st.number_input(
-            'Bill Number', min_value=1, value=default_bill_no, step=1
-        )
-        date = st.date_input('Date', datetime.now())
+        # Bill number locked, auto-incremented
+        st.info(f"Current Bill Number: **{st.session_state.bill_counter}**")
+        bill_no = st.session_state.bill_counter
+        date = st.date_input("Date", datetime.now())
 
-    st.subheader('Add Items')
+    # Customer History Lookup
+    if phone:
+        st.subheader(f"📋 Purchase History for Phone: {phone}")
+        df_bills = pd.DataFrame(st.session_state.bills)
+        if not df_bills.empty and 'Phone' in df_bills.columns:
+            cust_history = df_bills[df_bills['Phone'] == phone]
+            if not cust_history.empty:
+                st.dataframe(cust_history[['Date', 'Medicine', 'Qty', 'Unit Price', 'Total']], use_container_width=True)
+            else:
+                st.write("No previous records found for this phone number.")
+
+    st.subheader("Add Items")
     c1, c2, c3 = st.columns([3, 1, 1])
     with c1:
         med_list = st.session_state.stock['Medicine'].tolist()
-        item = st.selectbox('Select Medicine', med_list)
+        item = st.selectbox("Select Medicine", med_list)
     with c2:
-        qty = st.number_input('Quantity', min_value=1, value=1, step=1)
+        qty = st.number_input("Quantity", min_value=1, value=1, step=1)
     with c3:
-        st.write('')
-        st.write('')
-        add_btn = st.button('Add to Bill')
+        st.write("")
+        st.write("")
+        add_btn = st.button("Add to Bill")
 
     if add_btn:
         stock_df = st.session_state.stock
@@ -109,7 +110,7 @@ if menu == 'New Bill':
 
             st.session_state.bills.append({
                 'Date': str(date),
-                'Bill No': int(bill_no),
+                'Bill No': bill_no,
                 'Phone': phone,
                 'Name': name,
                 'Medicine': item,
@@ -118,42 +119,48 @@ if menu == 'New Bill':
                 'Unit Price': price,
                 'Total': qty * price,
             })
-            st.success(f'{item} ({qty}) added to bill!')
+            st.success(f"{item} ({qty}) added to bill!")
         else:
-            st.error('Insufficient stock!')
+            st.error("Insufficient stock!")
 
     if st.session_state.bills:
         bill_df = pd.DataFrame(st.session_state.bills)
-        current_bill = bill_df[bill_df['Bill No'] == int(bill_no)]
+        current_bill = bill_df[bill_df['Bill No'] == bill_no]
         if not current_bill.empty:
-            st.subheader('Current Bill Items')
+            st.subheader("Current Bill Items")
             st.dataframe(current_bill, use_container_width=True)
             total_amt = current_bill['Total'].sum()
-            st.metric('Total Bill Amount', f'₹ {total_amt:,.2f}')
+            st.metric("Total Bill Amount", f"₹ {total_amt:,.2f}")
 
-    st.subheader('Complete Bill')
+    st.subheader("Complete Bill")
     payment_mode = st.radio(
-        'Select Payment Method', ['Cash', 'UPI', 'Credit'], horizontal=True
+        "Select Payment Method", ['Cash', 'UPI', 'Credit'], horizontal=True
     )
 
-    if st.button('Complete Bill'):
-        st.session_state.confirm_print = True
+    if st.button("Complete Bill"):
+        if st.session_state.bills and any(b['Bill No'] == bill_no for b in st.session_state.bills):
+            st.session_state.confirm_print = True
+        else:
+            st.warning("Please add items to the bill first.")
 
     if st.session_state.confirm_print:
-        st.info(f'Bill #{bill_no} ready to complete via {payment_mode}.')
+        st.info(f"Bill #{bill_no} ready to complete via {payment_mode}.")
         print_choice = st.radio(
-            'Do you want to print the bill?',
+            "Do you want to print the bill?",
             ['Yes', 'No'],
             index=0,
             horizontal=True,
         )
 
-        if st.button('Proceed'):
+        if st.button("Proceed & Finish"):
             if print_choice == 'Yes':
-                st.write('🖨️ Printing Bill...')
-                st.success(f'Bill #{bill_no} completed & sent to printer!')
+                st.write("🖨️ Printing Bill... (Printer Output Triggered)")
+                st.success(f"Bill #{bill_no} completed & sent to printer!")
             else:
-                st.success(f'Bill #{bill_no} completed without printing.')
+                st.success(f"Bill #{bill_no} completed without printing.")
+            
+            # Increment bill counter for the next transaction
+            st.session_state.bill_counter += 1
             st.session_state.confirm_print = False
 
 # --- 2. PURCHASE ENTRY ---
@@ -254,14 +261,8 @@ elif menu == 'Purchase Entry':
 
             if st.button('Update Stock from File'):
                 req_cols = [
-                    'Medicine',
-                    'Batch',
-                    'Expiry Date',
-                    'Qty',
-                    'Purchase Price',
-                    'MRP',
-                    'Sales Price',
-                    'Type',
+                    'Medicine', 'Batch', 'Expiry Date', 'Qty',
+                    'Purchase Price', 'MRP', 'Sales Price', 'Type',
                 ]
                 if all(col in df_new.columns for col in req_cols):
                     df_new['Total Amount'] = df_new['Qty'] * df_new['Purchase Price']
@@ -341,7 +342,6 @@ elif menu == 'Expiry Alert':
         today = pd.to_datetime(datetime.now().date())
         limit_date = today + pd.Timedelta(days=90)
 
-        # Calculate remaining months
         df_temp['Months Remaining'] = (
             (df_temp['Expiry Date'].dt.year - today.year) * 12
             + df_temp['Expiry Date'].dt.month
@@ -385,6 +385,7 @@ elif menu == 'Backup & Data':
         file_name=f'bills_backup_{datetime.now().date()}.json',
         mime='application/json',
     )
+
 
 # --- BOTTOM F1-F12 SHORTCUT BUTTONS ---
 st.markdown('---')
@@ -436,3 +437,4 @@ with f_cols[4]:
 with f_cols[5]:
     if st.button('F12: Exit', use_container_width=True):
         st.warning('Close browser tab to exit.')
+        
