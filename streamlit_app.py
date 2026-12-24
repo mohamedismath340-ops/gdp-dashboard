@@ -5,7 +5,7 @@ from datetime import datetime
 # Page Configuration
 st.set_page_config(layout="wide", page_title="Medical POS System")
 
-# Mock Database
+# Initialize Session State (Mock Database)
 if 'stock' not in st.session_state:
     st.session_state.stock = pd.DataFrame({
         'Medicine': ['Paracetamol', 'Amoxicillin', 'Azithromycin', 'Insulin'],
@@ -13,6 +13,7 @@ if 'stock' not in st.session_state:
         'Price': [10, 50, 120, 300],
         'Schedule_H': [False, True, True, True]
     })
+
 if 'bills' not in st.session_state:
     st.session_state.bills = []
 
@@ -24,7 +25,7 @@ menu = st.radio(
 )
 st.markdown("---")
 
-# --- NEW BILL ---
+# --- 1. NEW BILL ---
 if menu == "New Bill":
     st.header("Billing System")
     col1, col2 = st.columns(2)
@@ -35,7 +36,6 @@ if menu == "New Bill":
         bill_no = st.number_input("Bill Number", min_value=1, value=101)
         date = st.date_input("Date", datetime.now())
 
-    # Add items
     st.subheader("Add Items")
     c1, c2, c3 = st.columns([3, 1, 1])
     with c1:
@@ -53,48 +53,58 @@ if menu == "New Bill":
             st.session_state.stock.loc[idx, 'Qty'] -= qty
             price = st.session_state.stock.loc[idx, 'Price']
             st.session_state.bills.append({
-                'Bill No': bill_no, 'Phone': phone, 'Name': name,
-                'Medicine': item, 'Qty': qty, 'Total': qty * price
+                'Bill No': bill_no,
+                'Phone': phone,
+                'Name': name,
+                'Medicine': item,
+                'Qty': qty,
+                'Total': qty * price
             })
             st.success(f"{item} ({qty}) added to bill")
         else:
             st.error("Insufficient stock")
 
-    # Show current bill items
     if st.session_state.bills:
         st.subheader("Current Bill Items")
         bill_df = pd.DataFrame(st.session_state.bills)
-        st.dataframe(bill_df[bill_df['Bill No'] == bill_no], use_container_width=True)
+        current_bill = bill_df[bill_df['Bill No'] == bill_no]
+        if not current_bill.empty:
+            st.dataframe(current_bill, use_container_width=True)
+            total_amt = current_bill['Total'].sum()
+            st.metric("Total Amount", f"₹ {total_amt}")
 
-    # Payment
     st.subheader("Complete Bill")
-    payment_mode = st.radio("Select Payment Method", ["Cash", "UPI", "Credit"], horizontal=True)
+    payment_mode = st.radio(
+        "Select Payment Method",
+        ["Cash", "UPI", "Credit"],
+        horizontal=True
+    )
     if st.button("Complete Bill"):
         st.success(f"Bill #{bill_no} completed via {payment_mode}.")
 
-# --- PURCHASE ENTRY (Excel) ---
+# --- 2. PURCHASE ENTRY (Excel) ---
 elif menu == "Purchase Entry":
     st.header("Excel Purchase Upload")
     uploaded_file = st.file_uploader("Upload Purchase Excel", type=['xlsx'])
     if uploaded_file:
         df_new = pd.read_excel(uploaded_file)
-        st.dataframe(df_new)
+        st.dataframe(df_new, use_container_width=True)
         if st.button("Update Stock"):
             st.session_state.stock = pd.concat([st.session_state.stock, df_new], ignore_index=True)
             st.success("Stock updated from Excel")
 
-# --- INVENTORY ---
+# --- 3. INVENTORY ---
 elif menu == "Inventory":
     st.header("Current Stock")
     st.dataframe(st.session_state.stock, use_container_width=True)
 
-# --- SCHEDULE H REGISTER ---
+# --- 4. SCHEDULE H REGISTER ---
 elif menu == "Schedule H Register":
     st.header("Schedule H (Rx) Register")
     sch_h_stock = st.session_state.stock[st.session_state.stock['Schedule_H'] == True]
     st.dataframe(sch_h_stock, use_container_width=True)
 
-# --- MONTHLY REMINDERS ---
+# --- 5. MONTHLY REMINDERS ---
 elif menu == "Monthly Reminders":
     st.header("Monthly Tablet WhatsApp Reminders")
     st.info("Recurring customers (Sugar/BP tablets) list will appear here.")
