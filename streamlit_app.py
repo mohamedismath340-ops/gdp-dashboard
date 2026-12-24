@@ -21,6 +21,8 @@ if 'stock' not in st.session_state:
 
 if 'bills' not in st.session_state:
     st.session_state.bills = []
+if 'confirm_print' not in st.session_state:
+    st.session_state.confirm_print = False
 
 # Top Main Menu
 menu = st.radio(
@@ -84,11 +86,27 @@ if menu == "New Bill":
         ["Cash", "UPI", "Credit"],
         horizontal=True
     )
+    
     if st.button("Complete Bill"):
         if payment_mode:
-            st.success(f"Bill #{bill_no} completed via {payment_mode}.")
+            st.session_state.confirm_print = True
         else:
             st.warning("Please select a payment method.")
+
+    # Print Confirmation Prompt
+    if st.session_state.confirm_print:
+        st.info(f"Bill #{bill_no} processed via {payment_mode}.")
+        print_choice = st.radio("Do you want to print the bill?", ["Yes", "No"], index=0)
+        
+        if st.button("Proceed"):
+            if print_choice == "Yes":
+                st.write("🖨️ Printing Bill... (Printer Output Triggered)")
+                st.success("Bill completed and sent to printer!")
+            else:
+                st.success("Bill completed without printing.")
+            
+            st.session_state.confirm_print = False
+            st.rerun()
 
 # --- 2. PURCHASE ENTRY (Manual & Excel) ---
 elif menu == "Purchase Entry":
